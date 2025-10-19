@@ -1,24 +1,27 @@
-import pybind11
 from setuptools import setup, Extension
+
+class get_pybind_include:
+    def __str__(self):
+        import pybind11
+        return pybind11.get_include()
 
 ext_modules = [
     Extension(
-        "macsficon.macsficon_native",
-        sources=["src/macsficon/bridge.cpp", "src/macsficon/mac_native.mm"],
-        include_dirs=[pybind11.get_include()],
-        extra_compile_args=["-std=c++17", "-fobjc-arc"],
-        extra_link_args=["-framework", "Cocoa", "-framework", "AppKit"],
+        "macsficon._macsficon",
+        ["macsficon/_macsficon.cpp"],
+        include_dirs=[get_pybind_include()],
         language="c++",
+        extra_compile_args=["-std=c++17", "-mmacosx-version-min=11.0"],
+        extra_link_args=["-framework", "AppKit"],
     ),
 ]
 
 setup(
     name="macsficon",
     version="0.1.0",
-    author="Tam Nguyen",
-    description="macOS SF Symbol → QIcon bridge for PyQt/PySide",
+    author="Your Name",
+    description="Access macOS SF Symbols as QIcons in PyQt",
     packages=["macsficon"],
-    package_dir={"": "src"},
-    python_requires=">=3.8",
     ext_modules=ext_modules,
+    zip_safe=False,
 )
