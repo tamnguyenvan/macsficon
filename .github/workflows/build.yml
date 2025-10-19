@@ -1,0 +1,64 @@
+name: Build and Publish macsficon
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12"]
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install build tools
+        run: |
+          pip install build cibuildwheel==2.20.0 pybind11
+
+      - name: Build universal macOS wheels
+        env:
+          CIBW_PLATFORM: macos
+          CIBW_ARCHS_MACOS: universal2
+        run: |
+          python -m cibuildwheel --output-dir dist
+
+      - name: Verify wheel import
+        run: |
+          pip install dist/*.whl
+          python -c "import macsficon; print('✅ Import OK:', macsficon.get_icon)"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: macsficon-wheels
+          path: dist/*.whl
+
+#   publish:
+#     name: Publish to PyPI
+#     needs: build-macos
+#     runs-on: ubuntu-latest
+#     if: github.event_name == 'release' && github.event.action == 'published'
+#     steps:
+#       - name: Download built wheels
+#         uses: actions/download-artifact@v4
+#         with:
+#           name: macsficon-wheels
+#           path: dist
+
+#       - name: Publish to PyPI
+#         uses: pypa/gh-action-pypi-publish@v1.9.0
+#         with:
+#           user: __token__
+#           password: ${{ secrets.PYPI_API_TOKEN }}
